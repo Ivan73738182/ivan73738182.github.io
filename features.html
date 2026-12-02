@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Готовые фичи</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1117">
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
+<script src="bg.js"></script>
+<script src="voice.js"></script>
+<link rel="stylesheet" href="app.css">
+<script src="nav-data.js"></script>
+<script src="app.js" defer></script>
+<style>
+.sel{background:var(--glass);border:1px solid var(--gb);color:inherit}
+.sel.on{background:var(--ac);border-color:var(--ac);color:#0d1117}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+<a class="back" href="index.html" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+<h1>Готовые фичи</h1>
+</div>
+<label>Стек проекта</label>
+<select id="stack">
+<option>Android, Kotlin, Jetpack Compose</option>
+<option>Android, Kotlin, XML-разметка</option>
+<option>Веб: HTML, CSS, JavaScript</option>
+<option>Python</option>
+</select>
+<div class="chk" style="margin-top:12px"><input type="checkbox" id="tm" checked><span>Команды для Termux без nano (через cat)</span></div>
+<div id="list"></div>
+<div class="row"><button id="build">Собрать промпт из выбранных</button></div>
+<div id="res" hidden>
+<pre id="out"></pre>
+<div class="cnt" id="cnt"></div>
+<div class="row"><button id="cp">Копировать</button></div>
+</div>
+</main>
+<div id="toast"></div>
+<script src="lib.js"></script>
+<script>
+var F=[
+['theme','Тёмная и светлая тема','Переключатель темы с сохранением выбора','тёмную и светлую тему с переключателем и сохранением выбора пользователя'],
+['settings','Экран настроек','Звук, язык, сброс прогресса','экран настроек: переключатель звука, выбор языка, кнопка сброса прогресса с подтверждением'],
+['score','Рекорды','Сохранение лучшего результата','сохранение лучшего результата и показ таблицы рекордов'],
+['menu','Главное меню','Играть, настройки, выход','главное меню с кнопками Играть, Настройки, Рекорды и плавной анимацией нажатия'],
+['pause','Пауза','Остановка и продолжение','паузу игры: кнопка паузы, экран с кнопками Продолжить и В меню, корректная остановка игрового цикла'],
+['sound','Звук и музыка','Включение, выключение, громкость','управление звуками и музыкой: включение, выключение, громкость, сохранение настроек'],
+['onboard','Обучение','Показ только при первом запуске','короткое обучение при первом запуске (3 экрана) и флаг, чтобы оно больше не показывалось'],
+['rate','Оценить приложение','Диалог с просьбой об отзыве','аккуратный диалог с просьбой оценить приложение после нескольких запусков'],
+['share','Поделиться','Кнопка отправки ссылки','кнопку «Поделиться» через системное меню отправки'],
+['splash','Заставка','Логотип при запуске','заставку с логотипом при запуске и плавным переходом в меню'],
+['notif','Напоминания','Уведомления по времени','ежедневное напоминание через уведомления с запросом разрешения на Android 13 и новее'],
+['lang','Выбор языка','Русский и английский','выбор языка (русский и английский) через строковые ресурсы'],
+['ach','Достижения','Значки за успехи','систему достижений: список, прогресс и всплывающее уведомление при получении'],
+['about','О приложении','Версия и контакты','экран «О приложении»: версия, ссылка на политику конфиденциальности, контакты']
+];
+var sel={};
+function head(){return 'Ты опытный разработчик ('+$('stack').value+'). '}
+function tail(){
+var t='Для каждой функции: покажи, в какие файлы что вставить, дай полный код новых файлов и список зависимостей. Не ломай существующий код. Ключи и пароли не клади в код.';
+if($('tm').checked)t+=" Я работаю в Termux без nano: файлы создавай командами cat <<'EOF'.";
+return t}
+function render(){
+var box=$('list');box.innerHTML='';
+F.forEach(function(f){
+var c=el('div','card');
+c.appendChild(el('h3','',f[1]));
+c.appendChild(el('p','',f[2]));
+var r=el('div','row');
+var b=el('button','sel'+(sel[f[0]]?' on':''),sel[f[0]]?'Выбрано ✓':'Выбрать');b.type='button';
+b.onclick=function(){sel[f[0]]=!sel[f[0]];render()};
+var cp=el('button','gray','Копировать промпт');cp.type='button';
+cp.onclick=function(){copyText(head()+'Добавь в мой проект '+f[3]+'. '+tail())};
+r.append(b,cp);c.appendChild(r);box.appendChild(c)});
+var n=Object.keys(sel).filter(function(k){return sel[k]}).length;
+$('build').textContent='Собрать промпт из выбранных ('+n+')'}
+$('build').onclick=function(){
+var ch=F.filter(function(f){return sel[f[0]]});
+if(!ch.length){toast('Выбери хотя бы одну фичу');return}
+var p=head()+'Добавь в мой существующий проект следующие функции:\n'+ch.map(function(f,i){return (i+1)+'. '+f[3]}).join('\n')+'\n\n'+tail();
+$('out').textContent=p;
+$('cnt').textContent=p.length+' символов, примерно '+tokens(p)+' токенов';
+$('res').hidden=false;
+$('res').scrollIntoView({behavior:'smooth'})};
+$('cp').onclick=function(){copyText($('out').textContent)};
+render();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
+</body>
+</html>

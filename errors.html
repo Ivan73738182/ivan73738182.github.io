@@ -6,30 +6,11 @@
 <title>Ошибки сборки</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:sans-serif;background:#0d1117;color:#eee}
-main{max-width:640px;margin:0 auto;padding:20px 14px 60px}
-.top{display:flex;align-items:center;gap:12px;margin:6px 0 20px}
-.back{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;background:#161b22;border:1px solid #30363d;border-radius:50%;transition:.2s}
-.back svg{width:22px;height:22px;stroke:#58a6ff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.back:active{background:#58a6ff;transform:scale(.92)}
-h1{flex:1;margin:0;font-size:clamp(20px,6.2vw,30px);white-space:nowrap;color:#58a6ff;text-align:center}
-label{display:block;margin:12px 0 6px;color:#9aa4b2;font-size:14px}
-textarea{width:100%;background:#161b22;border:1px solid #30363d;color:#eee;padding:12px;border-radius:12px;font-size:15px;font-family:inherit}
-button{cursor:pointer;font-family:inherit;color:#fff;border:0;padding:12px 18px;border-radius:10px;font-size:15px;background:#238636}
-button.gray{background:#30363d}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.card{background:#161b22;border:1px solid #30363d;border-radius:16px;padding:16px;margin:14px 0}
-.card h3{margin:0 0 6px;font-size:17px}
-.card p{margin:6px 0;font-size:14px;color:#c9d1d9;line-height:1.45}
-pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:13px;background:#0d1117;border:1px solid #30363d;border-radius:10px;padding:12px;margin:8px 0;color:#c9d1d9}
-#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#238636;color:#fff;padding:10px 20px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
-#toast.show{opacity:1}
-</style>
+<link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="theme.css">
 <script src="theme.js"></script>
 <script src="bg.js"></script>
+<script src="voice.js"></script>
 <link rel="stylesheet" href="app.css">
 <script src="nav-data.js"></script>
 <script src="app.js" defer></script>
@@ -40,7 +21,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:13px
 <a class="back" href="index.html" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
 <h1>Ошибки сборки</h1>
 </div>
-<label>Вставь лог ошибки (Gradle, GitHub Actions, logcat)</label>
+<label>Вставь лог ошибки (Gradle, GitHub Actions, logcat, git)</label>
 <textarea id="log" rows="9" placeholder="Сюда вставь текст ошибки"></textarea>
 <div class="row">
 <button id="paste" class="gray">📋 Вставить из буфера</button>
@@ -54,62 +35,86 @@ pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:13px
 </div>
 </main>
 <div id="toast"></div>
+<script src="lib.js"></script>
 <script>
-var $=function(id){return document.getElementById(id)};
-var RULES=[
-{re:/Could not resolve|Could not find|Failed to resolve/i,t:'Не найдена зависимость',w:'Gradle не может скачать библиотеку: опечатка в названии или версии, не подключён нужный репозиторий или нет интернета.',f:'Проверь название и версию в build.gradle. В репозиториях должны быть google() и mavenCentral(). В GitHub Actions попробуй перезапустить сборку.'},
-{re:/Unresolved reference/i,t:'Неизвестное имя в Kotlin (Unresolved reference)',w:'Не хватает import или зависимости, либо опечатка в имени.',f:'Добавь import, проверь написание и подключена ли библиотека в build.gradle.'},
-{re:/Type mismatch|Required:.*Found:/i,t:'Несовпадение типов в Kotlin',w:'Функция ждёт один тип данных, а получает другой.',f:'Приведи значение к нужному типу (toInt(), toString() и т.д.) или поправь тип переменной.'},
-{re:/OutOfMemoryError|Java heap space|GC overhead/i,t:'Не хватает памяти для сборки',w:'Gradle или компилятор упёрлись в лимит памяти.',f:'В файле gradle.properties добавь строку: org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8'},
-{re:/Unsupported class file major version|invalid source release|invalid target release|requires Java \d+/i,t:'Не совпадает версия Java (JDK)',w:'Проект требует одну версию JDK, а используется другая.',f:'В GitHub Actions в шаге setup-java поставь java-version: 17. Проверь compileOptions и jvmTarget в build.gradle.'},
-{re:/SDK location not found|ANDROID_HOME|ANDROID_SDK_ROOT/i,t:'Не найден Android SDK',w:'Сборка не видит путь к Android SDK.',f:'В GitHub Actions SDK уже есть, проверь, что запускаешь сборку на ubuntu-latest. Локально создай local.properties с sdk.dir.'},
-{re:/keystore|Keystore was tampered|Failed to read key|Cannot recover key|signingConfig/i,t:'Проблема с подписью приложения',w:'Неверный пароль, алиас или повреждён файл ключа.',f:'Проверь секреты в GitHub (Settings → Secrets) и алиас ключа. Ключ и пароли никогда не клади в репозиторий.'},
-{re:/gradlew.*Permission denied|Permission denied.*gradlew/i,t:'Нет прав на запуск gradlew',w:'Файл gradlew не помечен как исполняемый.',f:'В Termux: chmod +x gradlew, затем git update-index --chmod=+x gradlew, закоммить и запушь.'},
-{re:/Duplicate class|Duplicate resources|Duplicate resource/i,t:'Дубликаты классов или ресурсов',w:'Одна и та же библиотека или файл подключены дважды.',f:'Убери лишнюю зависимость или файл с одинаковым именем. В Gradle проверь, что библиотека подключена один раз.'},
-{re:/Manifest merger failed|android:exported/i,t:'Ошибка AndroidManifest.xml',w:'Для activity с intent-filter нужен атрибут android:exported (targetSdk 31+), либо конфликт манифестов.',f:'Добавь android:exported="true" или "false" в нужный тег <activity>.'},
-{re:/compileSdk|minSdk|requires libraries and applications that depend on it to be compiled against|AAR metadata/i,t:'Не совпадают версии SDK',w:'Библиотека требует более новый compileSdk или minSdk.',f:'Подними compileSdk и targetSdk в build.gradle или поставь более старую версию библиотеки.'},
-{re:/Plugin .* was not found|Plugin with id/i,t:'Не найден Gradle-плагин',w:'Плагин не подключён или неверно указана версия.',f:'Проверь блок plugins и pluginManagement в settings.gradle, версию плагина и репозитории.'},
-{re:/No space left on device/i,t:'Закончилось место на диске',w:'На диске нет места для сборки.',f:'Очисти кэш (./gradlew clean) и освободи память. В Actions перезапусти сборку.'},
-{re:/Authentication failed|Permission to .* denied|Resource not accessible by integration|Invalid username or password/i,t:'Нет прав доступа (git или Actions)',w:'Неверный токен или у workflow нет прав на запись.',f:'Создай новый Personal Access Token. Для Actions в Settings → Actions → General → Workflow permissions включи Read and write.'},
-{re:/NullPointerException|lateinit property .* has not been initialized/i,t:'Пустое значение (null) или неинициализированная переменная',w:'Обращение к объекту, который ещё не создан.',f:'Проверь, что переменная создана до использования, добавь проверку на null или инициализацию.'},
-{re:/FATAL EXCEPTION|ClassNotFoundException|ActivityNotFoundException/i,t:'Краш приложения при запуске',w:'Падение в рантайме, часто из-за незарегистрированной activity или пропущенного класса.',f:'Проверь, что activity прописана в AndroidManifest.xml, и посмотри полный стектрейс в logcat.'},
-{re:/UnknownHostException|SocketTimeoutException|Connection reset|timed out/i,t:'Проблема с сетью',w:'Нет соединения, сервер недоступен или таймаут.',f:'Проверь интернет и перезапусти сборку. В приложении добавь разрешение INTERNET в манифест.'}
+var R=[
+[/Could not resolve|Could not find|Failed to resolve/i,'Не найдена зависимость','Gradle не может скачать библиотеку: опечатка в названии или версии, нет нужного репозитория или нет интернета.','Проверь название и версию в build.gradle. В репозиториях должны быть google() и mavenCentral(). Потом перезапусти сборку.',['./gradlew --refresh-dependencies assembleDebug']],
+[/Unresolved reference/i,'Неизвестное имя в Kotlin','Не хватает import или зависимости, либо опечатка в имени.','Добавь import, проверь написание и подключена ли библиотека в build.gradle.',[]],
+[/Type mismatch|Required:.*Found:/i,'Несовпадение типов в Kotlin','Функция ждёт один тип данных, а получает другой.','Приведи значение к нужному типу (toInt(), toString() и т.д.) или поправь тип переменной.',[]],
+[/Smart cast to .* is impossible/i,'Smart cast невозможен','Kotlin не уверен, что переменная не изменится между проверкой и использованием.','Сохрани значение в локальную переменную (val x = this.x) и проверяй её.',[]],
+[/OutOfMemoryError|Java heap space|GC overhead|Metaspace/i,'Не хватает памяти для сборки','Gradle или компилятор упёрлись в лимит памяти.','Добавь в gradle.properties больше памяти для Gradle.',["echo 'org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8' >> gradle.properties"]],
+[/Unsupported class file major version|invalid source release|invalid target release|requires Java \d+/i,'Не совпадает версия Java','Проект требует одну версию JDK, а используется другая.','В GitHub Actions в шаге setup-java поставь java-version: 17. Проверь compileOptions и jvmTarget в build.gradle.',[]],
+[/Inconsistent JVM-target compatibility/i,'Разные jvmTarget у Java и Kotlin','В compileOptions и kotlinOptions указаны разные версии.','Поставь одинаковое значение (например 17) в compileOptions и kotlinOptions.',[]],
+[/incompatible version of Kotlin|Module was compiled with an incompatible/i,'Конфликт версий Kotlin','Библиотека собрана более новым Kotlin, чем в проекте.','Подними версию Kotlin-плагина или поставь более старую версию библиотеки.',[]],
+[/SDK location not found|ANDROID_HOME|ANDROID_SDK_ROOT/i,'Не найден Android SDK','Сборка не видит путь к Android SDK.','В GitHub Actions SDK уже есть: запускай на ubuntu-latest. Локально нужен local.properties с sdk.dir.',[]],
+[/keystore|Keystore was tampered|Failed to read key|Cannot recover key|signingConfig/i,'Проблема с подписью','Неверный пароль или алиас, либо повреждён файл ключа.','Проверь секреты в GitHub (Settings, Secrets) и алиас ключа. Ключ и пароли никогда не клади в репозиторий.',[]],
+[/gradlew.*Permission denied|Permission denied.*gradlew/i,'Нет прав на запуск gradlew','Файл gradlew не помечен как исполняемый.','Дай права и зафиксируй это в git.',['chmod +x gradlew','git update-index --chmod=+x gradlew','git commit -m "gradlew executable" && git push']],
+[/Duplicate class|Duplicate resources|Duplicate resource/i,'Дубликаты классов или ресурсов','Одна библиотека или файл подключены дважды.','Убери лишнюю зависимость или файл с одинаковым именем.',[]],
+[/Manifest merger failed|android:exported/i,'Ошибка AndroidManifest.xml','Для activity с intent-filter нужен android:exported (targetSdk 31 и новее), либо конфликт манифестов.','Добавь android:exported="true" или "false" в нужный тег activity.',[]],
+[/compileSdk|minSdk|requires libraries and applications that depend on it to be compiled against|AAR metadata/i,'Не совпадают версии SDK','Библиотека требует более новый compileSdk или minSdk.','Подними compileSdk и targetSdk или поставь более старую версию библиотеки.',[]],
+[/AAPT: error|Android resource linking failed|resource .* not found/i,'Ошибка ресурсов Android','Ссылка на ресурс (картинку, строку, цвет), которого нет, или ошибка в XML.','Проверь имя файла ресурса (только строчные буквы, цифры и _) и что он лежит в нужной папке res.',[]],
+[/Plugin .* was not found|Plugin with id/i,'Не найден Gradle-плагин','Плагин не подключён или неверно указана версия.','Проверь блок plugins и pluginManagement в settings.gradle и репозитории.',[]],
+[/Composable invocations can only happen/i,'Composable вызван не из Composable','Функцию, которая рисует интерфейс, вызвали из обычной функции или из обработчика нажатия.','Вызывай её только из другой @Composable-функции, а в обработчиках меняй состояние.',[]],
+[/Missing class|R8: |ProGuard/i,'Ошибка R8 или ProGuard','Минификатор не нашёл класс или удалил нужный.','Добавь правило -dontwarn или -keep для этого класса в proguard-rules.pro.',[]],
+[/Lint found fatal errors|lintVital/i,'Lint нашёл критичные замечания','Проверка кода остановила релизную сборку.','Прочитай замечание в логе и исправь его. Временное отключение проверки лучше не оставлять.',[]],
+[/No space left on device/i,'Закончилось место','На диске нет места для сборки.','Очисти кэш и освободи память, в Actions перезапусти сборку.',['./gradlew clean']],
+[/Timeout waiting to connect to the Gradle daemon|Could not connect to Gradle daemon|Gradle daemon disappeared/i,'Завис или упал Gradle daemon','Фоновый процесс Gradle упал, часто из-за нехватки памяти.','Останови демоны и повтори сборку.',['./gradlew --stop']],
+[/Updates were rejected|non-fast-forward|failed to push some refs/i,'GitHub отклонил push','На GitHub есть изменения, которых нет у тебя локально.','Сначала забери чужие изменения, потом отправь свои.',['git pull --rebase','git push']],
+[/not a git repository/i,'Это не папка git-проекта','Команда git запущена не в папке репозитория.','Перейди в папку проекта и проверь, что там есть .git.',['pwd','ls -a']],
+[/Permission denied \(publickey\)/i,'Не подошёл SSH-ключ','Репозиторий привязан к SSH-адресу, а ключа нет.','Переключись на HTTPS-адрес репозитория.',['git remote -v','git remote set-url origin https://github.com/ИМЯ/РЕПО.git']],
+[/Authentication failed|Permission to .* denied|Resource not accessible by integration|Invalid username or password|Support for password authentication was removed/i,'Нет прав доступа (git или Actions)','Неверный токен или у workflow нет прав на запись.','Создай новый токен (Personal Access Token). Для Actions: Settings, Actions, General, Workflow permissions, Read and write.',['git remote -v']],
+[/INSTALL_FAILED_UPDATE_INCOMPATIBLE|INSTALL_FAILED_VERSION_DOWNGRADE/i,'Не ставится поверх установленной версии','На телефоне уже стоит версия с другой подписью или с большим versionCode.','Удали старую версию с телефона или подними versionCode.',['adb uninstall имя.пакета']],
+[/NullPointerException|lateinit property .* has not been initialized/i,'Пустое значение (null) или неинициализированная переменная','Обращение к объекту, который ещё не создан.','Проверь, что переменная создана до использования, добавь проверку на null.',[]],
+[/FATAL EXCEPTION|ClassNotFoundException|ActivityNotFoundException/i,'Падение приложения при запуске','Часто активность не прописана в манифесте или нет нужного класса.','Проверь AndroidManifest.xml и посмотри полный стектрейс в logcat.',["adb logcat '*:E'"]],
+[/UnknownHostException|SocketTimeoutException|Connection reset|timed out/i,'Проблема с сетью','Нет соединения, сервер недоступен или таймаут.','Проверь интернет и перезапусти сборку. В приложении нужно разрешение INTERNET.',[]]
 ];
-function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
-function toast(m){var t=$('toast');t.textContent=m;t.className='show';setTimeout(function(){t.className=''},1500)}
 function line(label,text){var p=el('p');p.appendChild(el('b','',label));p.appendChild(document.createTextNode(text));return p}
+function cmd(text){
+var d=el('div','cmd');
+var t=el('div','t');t.appendChild(el('code','',text));
+var b=el('button','ico','📋');b.type='button';b.setAttribute('aria-label','Копировать');
+b.onclick=function(){copyText(text)};
+d.append(t,b);return d}
 function analyze(){
 var log=$('log').value;
 var out=$('res');out.innerHTML='';
 if(!log.trim()){$('pbox').hidden=true;return}
-var found=RULES.filter(function(r){return r.re.test(log)});
-var lines=log.split('\n'),first='';
-for(var i=0;i<lines.length;i++){
-if(/error|exception|FAILED|What went wrong|ошибк/i.test(lines[i])){first=lines[i].trim();break}}
+var found=R.filter(function(r){return r[0].test(log)});
+var ls=log.split('\n'),first='';
+for(var i=0;i<ls.length;i++){
+if(/error|exception|FAILED|What went wrong|fatal|ошибк/i.test(ls[i])){first=ls[i].trim();break}}
 var tm=log.match(/Execution failed for task '([^']+)'/);
 if(first||tm){
 var c0=el('div','card');
 c0.appendChild(el('h3','','Где упало'));
-if(first){c0.appendChild(el('pre','',first))}
-if(tm){c0.appendChild(line('Задача: ',tm[1]))}
+if(first)c0.appendChild(el('pre','',first));
+if(tm)c0.appendChild(line('Задача: ',tm[1]));
 out.appendChild(c0)}
 if(found.length){
 found.forEach(function(r){
 var c=el('div','card');
-c.appendChild(el('h3','',r.t));
-c.appendChild(line('Причина: ',r.w));
-c.appendChild(line('Что делать: ',r.f));
-out.appendChild(c)})
+c.appendChild(el('h3','',r[1]));
+c.appendChild(line('Причина: ',r[2]));
+c.appendChild(line('Что делать: ',r[3]));
+out.appendChild(c)});
+var seen={},cmds=[];
+found.forEach(function(r){r[4].forEach(function(x){if(!seen[x]){seen[x]=1;cmds.push(x)}})});
+if(cmds.length){
+var nc=el('div','card');
+nc.appendChild(el('h3','','Команды для Termux'));
+nc.appendChild(el('p','','Вставляй по одной в папке проекта:'));
+cmds.forEach(function(x){nc.appendChild(cmd(x))});
+out.appendChild(nc)}
 }else{
 var n=el('div','card');
 n.appendChild(el('h3','','Типовых причин не нашлось'));
 n.appendChild(el('p','','Скопируй промпт ниже и отправь ИИ, он разберёт лог.'));
 out.appendChild(n)}
-var p='Моя сборка Android-приложения падает. Помоги найти причину и исправить.\n\n';
+var p='Моя сборка или запуск проекта падает. Помоги найти причину и исправить.\n\n';
 if(first)p+='Первая ошибка: '+first+'\n\n';
-if(found.length)p+='Возможные причины: '+found.map(function(r){return r.t}).join('; ')+'\n\n';
+if(found.length)p+='Возможные причины: '+found.map(function(r){return r[1]}).join('; ')+'\n\n';
 var body=log.length>6000?log.slice(0,3000)+'\n...\n'+log.slice(-3000):log;
-p+='Полный лог:\n'+body+'\n\nДай понятное объяснение и исправленный код или файл целиком. Не храни ключи и пароли в коде, только в секретах GitHub.';
+p+='Полный лог:\n'+body+'\n\nДай понятное объяснение и исправленный код или файл целиком. Я работаю в Termux без nano, команды давай для вставки в терминал. Не храни ключи и пароли в коде, только в секретах GitHub.';
 $('pout').textContent=p;
 $('pbox').hidden=false}
 $('log').addEventListener('input',analyze);
@@ -118,10 +123,7 @@ if(navigator.clipboard&&navigator.clipboard.readText){
 navigator.clipboard.readText().then(function(t){$('log').value=t;analyze()}).catch(function(){toast('Нет доступа к буферу, вставь вручную')})
 }else{toast('Вставь вручную')}};
 $('clr').onclick=function(){$('log').value='';analyze()};
-$('cp').onclick=function(){
-var text=$('pout').textContent;
-if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast('Скопировано ✅')})}
-else{var a=document.createElement('textarea');a.value=text;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('Скопировано ✅')}};
+$('cp').onclick=function(){copyText($('pout').textContent)};
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
 </body>

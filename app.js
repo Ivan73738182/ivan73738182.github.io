@@ -112,6 +112,10 @@ var ACH=[
 {id:'theme',i:'🌗',n:'Двойная жизнь',d:'Переключи тему',ok:function(){return !!M.theme}},
 {id:'color',i:'🎨',n:'Художник',d:'Смени акцентный цвет',ok:function(){return !!M.accent}},
 {id:'search',i:'🔍',n:'Следопыт',d:'Воспользуйся поиском по сайту',ok:function(){return !!M.search}},
+{id:'wiz',i:'🧙',n:'Волшебник',d:'Собери промпт в мастере «Хочу приложение»',ok:function(){return !!ld('pv_wiz',0)}},
+{id:'proj',i:'🗂️',n:'Менеджер',d:'Создай первый проект',ok:function(){return arrN('pv_projects')>=1}},
+{id:'learn',i:'🎓',n:'Студент',d:'Отметь 5 терминов как понятые',ok:function(){return arrN('pv_learn')>=5}},
+{id:'notes',i:'📝',n:'Организатор',d:'Добавь задачу в заметки сессии',ok:function(){var n=ld('pv_notes',{});return ((n.todo||[]).length+(n.done||[]).length)>=1}},
 {id:'owl',i:'🦉',n:'Ночная сова',d:'Зайди на сайт ночью',ok:function(){return new Date().getHours()<5}}
 ];
 var q=[],showing=false;

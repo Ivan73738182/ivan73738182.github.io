@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сниппеты</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1117">
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
+<script src="bg.js"></script>
+<script src="voice.js"></script>
+<link rel="stylesheet" href="app.css">
+<script src="nav-data.js"></script>
+<script src="app.js" defer></script>
+<style>
+.tabs{display:flex;gap:8px;margin:0 0 12px}
+.tab{background:var(--glass);border:1px solid var(--gb);color:inherit;padding:8px 18px;border-radius:20px;font-size:15px}
+.tab.on{background:var(--ac);border-color:var(--ac);color:#0d1117}
+pre{font-family:monospace;font-size:13px;overflow-x:auto;white-space:pre}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+<a class="back" href="index.html" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+<h1>Сниппеты</h1>
+</div>
+<div class="tabs" id="tabs"></div>
+<input id="q" placeholder="Поиск сниппета...">
+<div id="box"></div>
+</main>
+<div id="toast"></div>
+<script src="lib.js"></script>
+<script>
+var S={
+'Kotlin':[
+['Счётчик на Compose','Нужны импорты androidx.compose.runtime.* и material3',['@Composable','fun Counter() {','    var count by remember { mutableStateOf(0) }','    Button(onClick = { count++ }) {','        Text("Нажато: " + count)','    }','}']],
+['Рекорд в SharedPreferences','Простое сохранение числа',['val prefs = getSharedPreferences("game", MODE_PRIVATE)','prefs.edit().putInt("record", 100).apply()','val record = prefs.getInt("record", 0)']],
+['Навигация между экранами','Зависимость: androidx.navigation:navigation-compose',['val nav = rememberNavController()','NavHost(nav, startDestination = "menu") {','    composable("menu") { MenuScreen(onPlay = { nav.navigate("game") }) }','    composable("game") { GameScreen() }','}']],
+['ViewModel со StateFlow','Хранит очки и отдаёт их экрану',['class GameViewModel : ViewModel() {','    private val _score = MutableStateFlow(0)','    val score: StateFlow<Int> = _score','    fun add() { _score.value += 1 }','}']],
+['Таймер на корутине','Внутри @Composable-функции',['var seconds by remember { mutableStateOf(0) }','LaunchedEffect(Unit) {','    while (true) {','        delay(1000)','        seconds++','    }','}']],
+['Открыть ссылку','Через Intent',['val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))','context.startActivity(intent)']],
+['Поделиться текстом','Системное меню отправки',['val send = Intent(Intent.ACTION_SEND).apply {','    type = "text/plain"','    putExtra(Intent.EXTRA_TEXT, "Смотри, какая игра!")','}','context.startActivity(Intent.createChooser(send, "Поделиться"))']],
+['Разрешение на интернет','В AndroidManifest.xml, внутри тега manifest',['<uses-permission android:name="android.permission.INTERNET" />']],
+['Всплывающее сообщение','Короткий Toast',['Toast.makeText(context, "Привет!", Toast.LENGTH_SHORT).show()']]
+],
+'JS':[
+['Копировать в буфер','Современный способ',['navigator.clipboard.writeText("текст").then(function () {','    alert("Скопировано");','});']],
+['Сохранить и прочитать localStorage','Данные хранятся в браузере',['localStorage.setItem("save", JSON.stringify({ score: 10 }));','var data = JSON.parse(localStorage.getItem("save") || "{}");']],
+['Загрузить JSON по сети','fetch с обработкой ошибки',['fetch("data.json")','    .then(function (r) { return r.json(); })','    .then(function (d) { console.log(d); })','    .catch(function (e) { console.log("Ошибка", e); });']],
+['Случайное число','От a до b включительно',['function rnd(a, b) {','    return Math.floor(Math.random() * (b - a + 1)) + a;','}']],
+['Таймер каждую секунду','Остановка через clearInterval',['var sec = 0;','var timer = setInterval(function () {','    sec++;','    console.log(sec);','}, 1000);','// clearInterval(timer);']],
+['Debounce для поиска','Не искать на каждую букву',['function debounce(fn, ms) {','    var t;','    return function () {','        var a = arguments;','        clearTimeout(t);','        t = setTimeout(function () { fn.apply(null, a); }, ms);','    };','}']],
+['Поделиться через системное меню','Работает на телефонах',['if (navigator.share) {','    navigator.share({ title: "Заголовок", text: "Текст", url: location.href });','}']],
+['Переключатель темы','Меняет атрибут на html',['var t = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";','document.documentElement.setAttribute("data-theme", t);']]
+]
+};
+var tab='Kotlin';
+function drawTabs(){
+var b=$('tabs');b.innerHTML='';
+Object.keys(S).forEach(function(k){
+var x=el('button','tab'+(tab===k?' on':''),k);x.type='button';
+x.onclick=function(){tab=k;drawTabs();render()};
+b.appendChild(x)})}
+function render(){
+var q=$('q').value.trim().toLowerCase();
+var box=$('box');box.innerHTML='';
+var n=0;
+S[tab].forEach(function(it){
+var code=it[2].join('\n');
+if(q&&(it[0]+' '+it[1]+' '+code).toLowerCase().indexOf(q)<0)return;
+n++;
+var c=el('div','card');
+c.appendChild(el('h3','',it[0]));
+c.appendChild(el('p','',it[1]));
+c.appendChild(el('pre','',code));
+var r=el('div','row');
+var b=el('button','','Копировать');b.type='button';b.onclick=function(){copyText(code)};
+r.appendChild(b);c.appendChild(r);box.appendChild(c)});
+if(!n)box.appendChild(el('p','cnt','Ничего не найдено'))}
+$('q').oninput=render;
+drawTabs();render();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
+</body>
+</html>

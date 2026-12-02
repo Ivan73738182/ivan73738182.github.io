@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мои проекты</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1117">
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
+<script src="bg.js"></script>
+<script src="voice.js"></script>
+<link rel="stylesheet" href="app.css">
+<script src="nav-data.js"></script>
+<script src="app.js" defer></script>
+<style>
+.red{background:#da3633}
+.badge{display:inline-block;font-size:12px;padding:3px 10px;border-radius:12px;background:var(--ac);color:#0d1117;margin-left:8px;vertical-align:middle}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+<a class="back" href="index.html" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+<h1>Мои проекты</h1>
+</div>
+<div class="row"><button id="add">+ Новый проект</button></div>
+<p class="cnt" id="count"></p>
+<div id="list"></div>
+</main>
+<div id="toast"></div>
+<script src="lib.js"></script>
+<script>
+var T=['Android-игра','Android-приложение','Сайт','Telegram-бот','Другое'];
+var ST=['Идея','В работе','На модерации','Опубликован'];
+var P=ld('pv_projects',[]);if(!Array.isArray(P))P=[];
+function save(){sv('pv_projects',P)}
+function mk(p,key,label,kind,list){
+var w=el('div');
+w.appendChild(el('label','',label));
+var f;
+if(kind==='select'){
+f=el('select');
+list.forEach(function(x){var op=el('option','',x);op.value=x;f.appendChild(op)});
+f.value=p[key]||list[0];
+}else if(kind==='area'){f=el('textarea');f.rows=3;f.value=p[key]||''}
+else{f=el('input');f.type='text';f.value=p[key]||''}
+f.oninput=f.onchange=function(){p[key]=f.value;save()};
+w.appendChild(f);return w}
+function ctx(p){
+var s='Продолжаем работу над проектом «'+(p.name||'без названия')+'» ('+p.type+').\nСтек: '+(p.stack||'не указан')+'\nСтатус: '+p.status+'\n';
+if(p.desc)s+='\nОписание:\n'+p.desc+'\n';
+if(p.notes)s+='\nЗаметки:\n'+p.notes+'\n';
+s+="\nЧто нужно сделать сейчас: [опиши задачу]\n\nКак работать: я в Termux без nano, команды давай для вставки в терминал, ключи и пароли только в секретах.";
+return s}
+function render(){
+var box=$('list');box.innerHTML='';
+$('count').textContent=P.length?'Проектов: '+P.length:'';
+if(!P.length){box.appendChild(el('p','cnt','Пока пусто. Нажми «+ Новый проект» или создай его в мастере «Хочу приложение».'));return}
+P.forEach(function(p){
+var c=el('div','card');
+var h=el('h3','',p.name||'Без названия');
+h.appendChild(el('span','badge',p.status));
+c.appendChild(h);
+c.appendChild(mk(p,'name','Название','text'));
+c.appendChild(mk(p,'type','Тип','select',T));
+c.appendChild(mk(p,'stack','Стек','text'));
+c.appendChild(mk(p,'status','Статус','select',ST));
+c.appendChild(mk(p,'link','Ссылка (репозиторий или магазин)','text'));
+c.appendChild(mk(p,'desc','Описание или ТЗ','area'));
+c.appendChild(mk(p,'notes','Заметки','area'));
+var r=el('div','row');
+var b1=el('button','','Контекст для ИИ');b1.type='button';b1.onclick=function(){copyText(ctx(p))};
+var b2=el('button','red','Удалить');b2.type='button';
+b2.onclick=function(){if(confirm('Удалить проект «'+(p.name||'без названия')+'»?')){P=P.filter(function(x){return x.id!==p.id});save();render()}};
+r.append(b1,b2);c.appendChild(r);
+box.appendChild(c)})}
+$('add').onclick=function(){
+P.unshift({id:Date.now(),name:'Новый проект',type:T[0],stack:'Android, Kotlin, Jetpack Compose',status:ST[0],desc:'',notes:'',link:''});
+save();render()};
+render();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
+</body>
+</html>

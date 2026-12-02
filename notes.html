@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Заметки сессии</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1117">
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
+<script src="bg.js"></script>
+<script src="voice.js"></script>
+<link rel="stylesheet" href="app.css">
+<script src="nav-data.js"></script>
+<script src="app.js" defer></script>
+<style>
+.it{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--gb)}
+.it input{width:20px;height:20px;margin:0;flex:none}
+.it span{flex:1;word-break:break-word}
+.it.done span{text-decoration:line-through;opacity:.6}
+.x{width:34px;height:34px;padding:0;background:transparent;color:inherit;border:0;opacity:.7;font-size:16px}
+.addrow{display:flex;gap:8px;margin-top:12px}
+.addrow input{flex:1;min-width:0}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+<a class="back" href="index.html" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+<h1>Заметки сессии</h1>
+</div>
+<div class="card">
+<h3>Осталось сделать</h3>
+<div id="todo"></div>
+<div class="addrow">
+<input id="new" placeholder="Что ещё нужно сделать?">
+<button id="addb">+</button>
+</div>
+</div>
+<div class="card">
+<h3>Уже сделано</h3>
+<div id="done"></div>
+<div class="row"><button id="clrdone" class="gray">Очистить сделанное</button></div>
+</div>
+<div class="card">
+<h3>Заметки (можно голосом 🎤)</h3>
+<textarea id="notes" rows="5" data-voice placeholder="Идеи, ссылки, на чём остановился"></textarea>
+</div>
+<div class="row"><button id="cp">Контекст для продолжения с ИИ</button></div>
+</main>
+<div id="toast"></div>
+<script src="lib.js"></script>
+<script>
+var N=ld('pv_notes',{todo:[],done:[],notes:''});
+if(!Array.isArray(N.todo))N.todo=[];
+if(!Array.isArray(N.done))N.done=[];
+if(typeof N.notes!=='string')N.notes='';
+function save(){sv('pv_notes',N)}
+function row(it,from,to,isDone){
+var d=el('div','it'+(isDone?' done':''));
+var cb=el('input');cb.type='checkbox';cb.checked=isDone;
+cb.onchange=function(){
+N[from]=N[from].filter(function(x){return x.id!==it.id});
+N[to].unshift(it);save();render()};
+var sp=el('span','',it.t);
+var x=el('button','x','✕');x.type='button';
+x.onclick=function(){N[from]=N[from].filter(function(y){return y.id!==it.id});save();render()};
+d.append(cb,sp,x);return d}
+function render(){
+var a=$('todo'),b=$('done');
+a.innerHTML='';b.innerHTML='';
+if(!N.todo.length)a.appendChild(el('p','cnt','Пока пусто'));
+if(!N.done.length)b.appendChild(el('p','cnt','Пока пусто'));
+N.todo.forEach(function(it){a.appendChild(row(it,'todo','done',false))});
+N.done.forEach(function(it){b.appendChild(row(it,'done','todo',true))})}
+function addItem(){
+var v=$('new').value.trim();
+if(!v)return;
+N.todo.push({id:Date.now()+Math.random(),t:v});
+$('new').value='';save();render()}
+$('addb').onclick=addItem;
+$('new').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addItem()}});
+$('clrdone').onclick=function(){if(confirm('Очистить список сделанного?')){N.done=[];save();render()}};
+$('notes').value=N.notes;
+$('notes').addEventListener('input',function(){N.notes=$('notes').value;save()});
+$('cp').onclick=function(){
+var s='Контекст нашей работы.\n';
+if(N.done.length)s+='\nУже сделано:\n'+N.done.map(function(x){return '- '+x.t}).join('\n')+'\n';
+if(N.todo.length)s+='\nОсталось:\n'+N.todo.map(function(x){return '- '+x.t}).join('\n')+'\n';
+if(N.notes.trim())s+='\nЗаметки:\n'+N.notes.trim()+'\n';
+s+="\nПродолжим с первого пункта из списка «Осталось». Я в Termux без nano, команды давай для вставки в терминал.";
+copyText(s)};
+render();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
+</body>
+</html>
