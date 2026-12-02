@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор промптов</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1117">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;background:#0d1117;color:#eee}
+main{max-width:640px;margin:0 auto;padding:20px 14px 60px}
+a{color:#58a6ff}
+h1{color:#58a6ff;text-align:center;margin:10px 0 18px}
+label{display:block;margin:12px 0 6px;color:#9aa4b2;font-size:14px}
+input,select,textarea{width:100%;background:#161b22;border:1px solid #30363d;color:#eee;padding:12px;border-radius:12px;font-size:16px;font-family:inherit}
+.chk{display:flex;align-items:center;gap:10px;margin:8px 0;color:#c9d1d9;font-size:15px}
+.chk input{width:20px;height:20px;margin:0}
+pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:14px;background:#161b22;border:1px solid #30363d;border-radius:12px;padding:14px;margin:16px 0 12px}
+.row{display:flex;gap:8px}
+button{cursor:pointer;font-family:inherit;color:#fff;border:0;padding:12px 18px;border-radius:10px;font-size:15px;background:#238636}
+button.gray{background:#30363d}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#238636;color:#fff;padding:10px 20px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html">← К библиотеке</a>
+<h1>⚡ Генератор промптов</h1>
+
+<label>Стек</label>
+<select id="stack">
+<option>Android, Kotlin, Jetpack Compose</option>
+<option>Android, Kotlin, XML-разметка</option>
+<option>Веб: HTML, CSS, JavaScript</option>
+<option>Python</option>
+<option>Termux и Bash</option>
+<option>GitHub Actions</option>
+</select>
+<input id="own" placeholder="Или свой стек (необязательно)" style="margin-top:8px">
+
+<label>Что нужно сделать</label>
+<select id="task">
+<option value="create">Создать с нуля</option>
+<option value="fix">Исправить ошибку</option>
+<option value="refactor">Улучшить и упростить код</option>
+<option value="explain">Объяснить код</option>
+<option value="review">Провести код-ревью</option>
+</select>
+
+<label>Описание задачи</label>
+<textarea id="desc" rows="4" placeholder="Например: экран входа с логином и паролем"></textarea>
+
+<label>Код или лог ошибки (необязательно)</label>
+<textarea id="code" rows="5" placeholder="Вставь сюда код или текст ошибки"></textarea>
+
+<label>Мой уровень</label>
+<select id="lvl">
+<option value="n">Новичок, объясняй просто</option>
+<option value="p">Опытный, отвечай кратко</option>
+</select>
+
+<label>Требования к ответу</label>
+<div class="chk"><input type="checkbox" id="r1" checked><span>Дать полный код файла</span></div>
+<div class="chk"><input type="checkbox" id="r2" checked><span>Без лишних объяснений</span></div>
+<div class="chk"><input type="checkbox" id="r3"><span>Команды для Termux без nano (через cat)</span></div>
+<div class="chk"><input type="checkbox" id="r4"><span>Не хранить ключи и пароли в коде</span></div>
+
+<pre id="out"></pre>
+<div class="row">
+<button id="cp">Копировать</button>
+<button id="sv" class="gray">В мою библиотеку</button>
+</div>
+</main>
+<div id="toast"></div>
+<script>
+var $=function(id){return document.getElementById(id)};
+var TASKS={create:"Создай с нуля: ",fix:"Исправь ошибку: ",refactor:"Улучши и упрости код: ",explain:"Объясни код: ",review:"Проведи код-ревью: "};
+var LABELS={create:"Создать",fix:"Исправить",refactor:"Улучшить",explain:"Объяснить",review:"Ревью"};
+function stackName(){return $('own').value.trim()||$('stack').value}
+function build(){
+var t=$('task').value;
+var d=$('desc').value.trim()||"[опиши задачу]";
+var p="Ты опытный разработчик ("+stackName()+"). "+TASKS[t]+d;
+var c=$('code').value.trim();
+if(c){p+="\n\nКод или лог:\n"+c}
+var rules=[];
+if($('r1').checked)rules.push("Дай полный код файла целиком.");
+if($('r2').checked)rules.push("Пиши без лишних объяснений.");
+if($('r3').checked)rules.push("Команды давай для Termux, файлы создавай через cat <<'EOF', без nano.");
+if($('r4').checked)rules.push("Не храни ключи и пароли в коде, только в секретах.");
+rules.push($('lvl').value==='n'?"Объясняй простыми словами, я новичок, но быстро учусь.":"Отвечай кратко, я разбираюсь.");
+p+="\n\nТребования:\n- "+rules.join("\n- ");
+return p}
+function show(){$('out').textContent=build()}
+['stack','own','task','desc','code','lvl','r1','r2','r3','r4'].forEach(function(id){
+$(id).addEventListener('input',show);$(id).addEventListener('change',show)});
+function toast(m){var t=$('toast');t.textContent=m;t.className='show';setTimeout(function(){t.className=''},1500)}
+$('cp').onclick=function(){
+var text=build();
+if(navigator.clipboard){navigator.clipboard.writeText(text).then(function(){toast('Скопировано ✅')})}
+else{var a=document.createElement('textarea');a.value=text;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('Скопировано ✅')}};
+$('sv').onclick=function(){
+var arr=[];
+try{arr=JSON.parse(localStorage.getItem('pv_custom'))||[]}catch(e){}
+var d=$('desc').value.trim()||"Без названия";
+arr.push({id:Date.now(),title:LABELS[$('task').value]+": "+d.slice(0,40),tags:[stackName(),"Мои"],text:build()});
+try{localStorage.setItem('pv_custom',JSON.stringify(arr));toast('Сохранено ✅')}catch(e){toast('Не удалось сохранить')}};
+show();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
+</body>
+</html>

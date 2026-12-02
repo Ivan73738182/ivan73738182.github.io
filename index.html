@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prompt Vibe</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1117">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:sans-serif;background:#0d1117;color:#eee}
@@ -34,6 +36,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:14px
 <header>
 <h1>Prompt Vibe</h1>
 <p>Библиотека промптов для вайб-кодеров</p>
+<p><a href="generator.html" style="color:#58a6ff">⚡ Генератор промптов</a></p>
 </header>
 <main>
 <input id="q" placeholder="Поиск промпта...">
@@ -90,5 +93,6 @@ const a=custom();a.push({id:Date.now(),title:$('ft').value,tags:tags.length?tags
 saveCustom(a);e.target.reset();e.target.hidden=true;render();toast('Сохранено ✅')};
 render();
 </script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
 </body>
 </html>
