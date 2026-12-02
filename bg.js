@@ -18,7 +18,7 @@ window.addEventListener('touchend',function(){mx=-999;my=-999});
 document.addEventListener('visibilitychange',function(){
 run=!document.hidden;
 if(run&&!running){running=true;loop()}});
-function col(){return document.documentElement.getAttribute('data-theme')==='light'?'9,105,218':'88,166,255'}
+function col(){var h=(getComputedStyle(document.documentElement).getPropertyValue('--ac')||'').trim();if(/^#[0-9a-f]{6}$/i.test(h)){return parseInt(h.slice(1,3),16)+','+parseInt(h.slice(3,5),16)+','+parseInt(h.slice(5,7),16)}return '88,166,255'}
 function loop(){
 if(!run){running=false;return}
 f++;
