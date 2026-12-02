@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Чек-лист релиза</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1117">
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
+<script src="bg.js"></script>
+</head>
+<body>
+<main>
+<div class="top">
+<a class="back" href="index.html" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+<h1>Чек-лист релиза</h1>
+</div>
+<div class="card">
+<p id="prog" style="font-size:16px;margin:0"></p>
+<div class="bar"><div class="fill" id="fill"></div></div>
+<p id="msg" style="margin:0"></p>
+</div>
+<div id="box"></div>
+<div class="row"><button id="reset" class="gray">Сбросить галочки</button></div>
+<p class="cnt">Точные требования смотри в консоли магазина: они могут меняться.</p>
+</main>
+<script>
+var GROUPS=[
+{t:'Сборка и подпись',i:[
+'Собрана release-версия и проверена на реальном телефоне',
+'Приложение подписано своим ключом, ключ лежит только в секретах GitHub',
+'Увеличены versionCode и versionName',
+'Убраны отладочные логи и тестовые данные',
+'Оставлены только нужные разрешения'
+]},
+{t:'Страница в магазине',i:[
+'Название и короткое описание',
+'Полное описание и ключевые слова',
+'Иконка приложения',
+'Скриншоты нескольких экранов',
+'Выбраны категория и возрастной рейтинг'
+]},
+{t:'Документы и права',i:[
+'Есть политика конфиденциальности со ссылкой',
+'Указаны контакты поддержки',
+'Графика, звуки и шрифты свои или с разрешённой лицензией',
+'Нет чужих логотипов, персонажей и музыки без прав'
+]},
+{t:'После отправки',i:[
+'Приложение отправлено на модерацию',
+'После публикации проверена страница в магазине',
+'Приложение скачано и установлено из магазина для проверки',
+'Запланированы первое обновление и ответы на отзывы'
+]}
+];
+var KEY='pv_release';
+var $=function(id){return document.getElementById(id)};
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+function save(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function render(){
+var st=load(),box=$('box'),total=0,done=0;
+box.innerHTML='';
+GROUPS.forEach(function(g,gi){
+var c=document.createElement('div');c.className='card';
+var h=document.createElement('h3');h.textContent=g.t;c.appendChild(h);
+g.i.forEach(function(text,ii){
+var key=gi+'-'+ii;
+total++;
+if(st[key])done++;
+var l=document.createElement('label');l.className='chk';l.style.margin='10px 0';l.style.color='inherit';l.style.fontSize='15px';
+var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!st[key];
+cb.onchange=function(){var s=load();if(cb.checked){s[key]=1}else{delete s[key]}save(s);render()};
+var sp=document.createElement('span');sp.textContent=text;
+l.append(cb,sp);c.appendChild(l)});
+box.appendChild(c)});
+$('prog').textContent='Готово '+done+' из '+total;
+$('fill').style.width=(total?done/total*100:0)+'%';
+$('msg').textContent=done===total?'Всё готово к релизу 🚀':''}
+$('reset').onclick=function(){if(confirm('Сбросить все галочки?')){save({});render()}};
+render();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
+</body>
+</html>

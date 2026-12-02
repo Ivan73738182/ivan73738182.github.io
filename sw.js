@@ -1,5 +1,5 @@
-var C='pv-v2';
-var F=['./','index.html','generator.html','errors.html','prompts.js','theme.css','theme.js','manifest.json','icon-192.png','icon-512.png'];
+var C='pv-v3';
+var F=['./','index.html','generator.html','errors.html','spec.html','cheats.html','release.html','about.html','prompts.js','ideas.js','theme.css','theme.js','pages.css','bg.js','voice.js','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',function(e){
 e.waitUntil(caches.open(C).then(function(c){return Promise.all(F.map(function(u){return c.add(u).catch(function(){})}))}));
 self.skipWaiting()});

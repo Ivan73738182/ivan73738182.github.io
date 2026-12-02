@@ -9,19 +9,20 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:sans-serif;background:#0d1117;color:#eee}
-header{padding:44px 16px 10px;text-align:center}
+header{padding:48px 16px 6px;text-align:center}
 h1{margin:0;font-size:36px;color:#58a6ff}
 header p{color:#9aa4b2;margin:8px 0 0}
-.nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0 4px}
-.pill{background:#161b22;border:1px solid #30363d;color:#58a6ff;text-decoration:none;padding:9px 16px;border-radius:20px;font-size:14px}
+.nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 4px}
+.pill{background:#161b22;border:1px solid #30363d;color:#58a6ff;text-decoration:none;padding:9px 14px;border-radius:20px;font-size:14px;font-family:inherit;cursor:pointer}
 main{max-width:640px;margin:0 auto;padding:12px 14px 60px}
-input,textarea{width:100%;background:#161b22;border:1px solid #30363d;color:#eee;padding:12px;border-radius:12px;font-size:16px;margin-bottom:10px;font-family:inherit}
-#tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+input,select,textarea{width:100%;background:#161b22;border:1px solid #30363d;color:#eee;padding:12px;border-radius:12px;font-size:16px;margin-bottom:10px;font-family:inherit}
+#tags{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
 button{cursor:pointer;font-family:inherit}
 .chip{background:#161b22;color:#c9d1d9;border:1px solid #30363d;padding:7px 14px;border-radius:20px;font-size:14px}
 .chip.on{background:#58a6ff;color:#0d1117;border-color:#58a6ff}
 .card{background:#161b22;border:1px solid #30363d;border-radius:16px;padding:16px;margin-bottom:14px}
 .card h3{margin:0 0 8px;font-size:18px}
+.card p{margin:6px 0 12px;font-size:15px;color:#c9d1d9;line-height:1.45}
 .tg{color:#58a6ff;font-size:13px;margin-bottom:10px}
 pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:14px;color:#c9d1d9;background:#0d1117;padding:12px;border-radius:10px;margin:0 0 12px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -44,6 +45,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:14px
 </style>
 <link rel="stylesheet" href="theme.css">
 <script src="theme.js"></script>
+<script src="bg.js"></script>
 </head>
 <body>
 <header>
@@ -51,11 +53,32 @@ pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:14px
 <p>Библиотека промптов для вайб-кодеров</p>
 <div class="nav">
 <a class="pill" href="generator.html">⚡ Генератор</a>
-<a class="pill" href="errors.html">🛠 Ошибки сборки</a>
+<a class="pill" href="spec.html">📋 ТЗ</a>
+<a class="pill" href="errors.html">🛠 Ошибки</a>
+<a class="pill" href="cheats.html">📚 Шпаргалки</a>
+<a class="pill" href="release.html">🚀 Релиз</a>
+<button class="pill" id="rnd">🎲 Случайный</button>
+<a class="pill" href="about.html">ℹ️ О проекте</a>
 </div>
 </header>
 <main>
-<input id="q" placeholder="Поиск промпта...">
+<div class="card" id="idea">
+<h3>💡 Идея дня</h3>
+<p id="ideaText"></p>
+<div class="row">
+<button class="btn sm" id="ideaMore">Ещё идею</button>
+<button class="btn gray sm" id="ideaCopy">Копировать как промпт</button>
+</div>
+</div>
+<div class="row" style="flex-wrap:nowrap;margin:0 0 4px">
+<input id="q" placeholder="Поиск промпта..." style="flex:1;min-width:0;margin:0">
+<select id="sort" style="width:auto;margin:0">
+<option value="def">Обычный</option>
+<option value="pop">Популярные</option>
+<option value="fav">Любимые</option>
+<option value="az">А–Я</option>
+</select>
+</div>
 <div id="tags"></div>
 <div id="list"></div>
 <button id="add" class="btn gray">+ Свой промпт</button>
@@ -73,10 +96,11 @@ pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:14px
 </main>
 <div id="toast"></div>
 <script src="prompts.js"></script>
+<script src="ideas.js"></script>
 <script>
 var $=function(id){return document.getElementById(id)};
 var K_C='pv_custom',K_F='pv_fav',K_S='pv_stats';
-var active='Все';
+var active='Все',sortMode='def';
 function load(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
@@ -85,6 +109,15 @@ function fallback(text,msg){var a=document.createElement('textarea');a.value=tex
 function copyText(text,msg){
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast(msg)}).catch(function(){fallback(text,msg)})}
 else{fallback(text,msg)}}
+function hl(node,text,q){
+node.textContent='';
+if(!q){node.textContent=text;return}
+var low=text.toLowerCase(),i=0,j;
+while((j=low.indexOf(q,i))>-1){
+if(j>i)node.appendChild(document.createTextNode(text.slice(i,j)));
+node.appendChild(el('mark','',text.slice(j,j+q.length)));
+i=j+q.length}
+if(i<text.length)node.appendChild(document.createTextNode(text.slice(i)))}
 function all(){
 var a=PROMPTS.map(function(p){return {key:'b:'+p.title,title:p.title,tags:p.tags,text:p.text,mine:false}});
 load(K_C,[]).forEach(function(p){a.push({key:'c:'+p.id,id:p.id,title:p.title,tags:p.tags,text:p.text,mine:true})});
@@ -106,21 +139,25 @@ b.onclick=function(){active=x.k;render(true)};
 box.appendChild(b)})}
 function render(anim){
 renderTags();
-var q=$('q').value.toLowerCase();
-var fav=load(K_F,[]);
+var q=$('q').value.trim().toLowerCase();
+var fav=load(K_F,[]),S=load(K_S,{});
+function st(k){return S[k]||{c:0,v:0}}
 var list=$('list');list.innerHTML='';
 var items=all().filter(function(p){
 var okTag=active==='Все'||(active==='★'?fav.indexOf(p.key)>-1:p.tags.indexOf(active)>-1);
 return okTag&&(p.title+' '+p.text+' '+p.tags.join(' ')).toLowerCase().indexOf(q)>-1});
+if(sortMode==='pop')items.sort(function(a,b){return st(b.key).c-st(a.key).c});
+if(sortMode==='fav')items.sort(function(a,b){return (fav.indexOf(b.key)>-1?1:0)-(fav.indexOf(a.key)>-1?1:0)});
+if(sortMode==='az')items.sort(function(a,b){return a.title.localeCompare(b.title,'ru')});
 if(!items.length){list.innerHTML='<p class="empty">Ничего не найдено</p>';return}
 items.forEach(function(p,i){
-var s=getStat(p.key);
+var s=st(p.key);
 var isFav=fav.indexOf(p.key)>-1;
 var c=el('div','card');
 if(anim){c.style.animationDelay=Math.min(i,8)*0.05+'s'}else{c.style.animation='none'}
-var h=el('h3','',p.title);
+var h=el('h3');hl(h,p.title,q);
 var tg=el('div','tg',p.tags.map(function(t){return '#'+t}).join(' '));
-var pre=el('pre','',p.text);
+var pre=el('pre');hl(pre,p.text,q);
 var r1=el('div','row');
 var cb=el('button','btn','Копировать');
 cb.onclick=function(){var x=getStat(p.key);x.c=(x.c||0)+1;setStat(p.key,x);copyText(p.text,'Скопировано ✅');render(false)};
@@ -143,6 +180,7 @@ r2.append(el('span','stat','Скопировано: '+(s.c||0)));
 c.append(h,tg,pre,r1,r2);
 list.appendChild(c)})}
 $('q').oninput=function(){render(false)};
+$('sort').onchange=function(){sortMode=this.value;render(false)};
 $('add').onclick=function(){$('form').hidden=!$('form').hidden};
 $('form').onsubmit=function(e){
 e.preventDefault();
@@ -181,6 +219,18 @@ save(K_S,st);
 render(true);toast('Импорт готов ✅')
 }catch(err){toast('Не получилось прочитать файл')}};
 r.readAsText(f);e.target.value=''};
+$('rnd').onclick=function(){
+var a=all();var p=a[Math.floor(Math.random()*a.length)];
+active='Все';$('q').value=p.title;render(true);
+window.scrollTo({top:$('list').offsetTop-20,behavior:'smooth'})};
+var ideaI=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5)%IDEAS.length;
+function showIdea(){$('ideaText').textContent=IDEAS[ideaI]}
+$('ideaMore').onclick=function(){
+var n;do{n=Math.floor(Math.random()*IDEAS.length)}while(n===ideaI&&IDEAS.length>1);
+ideaI=n;showIdea()};
+$('ideaCopy').onclick=function(){
+copyText('Помоги мне сделать проект: '+IDEAS[ideaI]+'. Предложи название, экраны, стек и план из 5 шагов. Я работаю в Termux без nano, команды давай для вставки в терминал.','Скопировано ✅')};
+showIdea();
 if(location.hash.length>1){try{$('q').value=decodeURIComponent(location.hash.slice(1))}catch(e){}}
 render(true);
 </script>
