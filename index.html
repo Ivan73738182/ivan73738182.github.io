@@ -9,10 +9,12 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:sans-serif;background:#0d1117;color:#eee}
-header{padding:40px 16px 16px;text-align:center}
+header{padding:44px 16px 10px;text-align:center}
 h1{margin:0;font-size:36px;color:#58a6ff}
 header p{color:#9aa4b2;margin:8px 0 0}
-main{max-width:640px;margin:0 auto;padding:0 14px 60px}
+.nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0 4px}
+.pill{background:#161b22;border:1px solid #30363d;color:#58a6ff;text-decoration:none;padding:9px 16px;border-radius:20px;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:12px 14px 60px}
 input,textarea{width:100%;background:#161b22;border:1px solid #30363d;color:#eee;padding:12px;border-radius:12px;font-size:16px;margin-bottom:10px;font-family:inherit}
 #tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 button{cursor:pointer;font-family:inherit}
@@ -22,21 +24,35 @@ button{cursor:pointer;font-family:inherit}
 .card h3{margin:0 0 8px;font-size:18px}
 .tg{color:#58a6ff;font-size:13px;margin-bottom:10px}
 pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:14px;color:#c9d1d9;background:#0d1117;padding:12px;border-radius:10px;margin:0 0 12px}
-.row{display:flex;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row+.row{margin-top:8px}
 .btn{background:#238636;color:#fff;border:0;padding:11px 18px;border-radius:10px;font-size:15px}
 .btn.red{background:#da3633}
 .btn.gray{background:#30363d}
+.btn.sm{padding:8px 12px;font-size:13px}
+.ico{width:44px;height:44px;padding:0;font-size:18px;background:#0d1117;border:1px solid #30363d;border-radius:10px;color:#c9d1d9}
+.ico.sm{width:38px;height:34px;font-size:15px}
+.ico.on{color:#ff6b81;border-color:#ff6b81}
+.ico.sm.on{border-color:#58a6ff}
+.stat{color:#9aa4b2;font-size:13px;margin-left:auto}
 .empty{text-align:center;color:#9aa4b2}
 #add{width:100%;margin-top:6px}
-#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#238636;color:#fff;padding:10px 20px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none}
+.tools{display:flex;gap:10px;margin-top:18px}
+.tools .btn{flex:1}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#238636;color:#fff;padding:10px 20px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none;z-index:9;white-space:nowrap}
 #toast.show{opacity:1}
 </style>
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
 </head>
 <body>
 <header>
 <h1>Prompt Vibe</h1>
 <p>Библиотека промптов для вайб-кодеров</p>
-<p><a href="generator.html" style="color:#58a6ff">⚡ Генератор промптов</a></p>
+<div class="nav">
+<a class="pill" href="generator.html">⚡ Генератор</a>
+<a class="pill" href="errors.html">🛠 Ошибки сборки</a>
+</div>
 </header>
 <main>
 <input id="q" placeholder="Поиск промпта...">
@@ -44,54 +60,129 @@ pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:14px
 <div id="list"></div>
 <button id="add" class="btn gray">+ Свой промпт</button>
 <form id="form" hidden>
-<input id="ft" placeholder="Название" required>
+<input id="ft" placeholder="Название" required style="margin-top:10px">
 <input id="fg" placeholder="Теги через запятую">
 <textarea id="fx" rows="6" placeholder="Текст промпта" required></textarea>
 <button class="btn" type="submit">Сохранить</button>
 </form>
+<div class="tools">
+<button id="exp" class="btn gray">⬇ Экспорт</button>
+<button id="imp" class="btn gray">⬆ Импорт</button>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
 </main>
 <div id="toast"></div>
 <script src="prompts.js"></script>
 <script>
-const KEY='pv_custom';
-let active='Все';
-const $=id=>document.getElementById(id);
-function custom(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
-function saveCustom(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
-function all(){return PROMPTS.concat(custom().map(p=>Object.assign({mine:true},p)))}
-function toast(m){const t=$('toast');t.textContent=m;t.className='show';setTimeout(()=>{t.className=''},1500)}
-async function copy(text){
-try{await navigator.clipboard.writeText(text)}
-catch(e){const a=document.createElement('textarea');a.value=text;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
-toast('Скопировано ✅')}
+var $=function(id){return document.getElementById(id)};
+var K_C='pv_custom',K_F='pv_fav',K_S='pv_stats';
+var active='Все';
+function load(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+function toast(m){var t=$('toast');t.textContent=m;t.className='show';setTimeout(function(){t.className=''},1600)}
+function fallback(text,msg){var a=document.createElement('textarea');a.value=text;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove();toast(msg)}
+function copyText(text,msg){
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast(msg)}).catch(function(){fallback(text,msg)})}
+else{fallback(text,msg)}}
+function all(){
+var a=PROMPTS.map(function(p){return {key:'b:'+p.title,title:p.title,tags:p.tags,text:p.text,mine:false}});
+load(K_C,[]).forEach(function(p){a.push({key:'c:'+p.id,id:p.id,title:p.title,tags:p.tags,text:p.text,mine:true})});
+return a}
+function getStat(key){var s=load(K_S,{});return s[key]||{c:0,v:0}}
+function setStat(key,o){var s=load(K_S,{});s[key]=o;save(K_S,s)}
+function share(p){
+var link=p.mine?'':location.origin+location.pathname+'#'+encodeURIComponent(p.title);
+var text=p.title+'\n\n'+p.text+(link?'\n\n'+link:'');
+if(navigator.share){navigator.share({title:p.title,text:text}).catch(function(){})}
+else{copyText(text,'Скопировано, можно отправлять ✅')}}
 function renderTags(){
-const s=new Set(['Все']);all().forEach(p=>p.tags.forEach(t=>s.add(t)));
-const box=$('tags');box.innerHTML='';
-s.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.className='chip'+(t===active?' on':'');b.onclick=()=>{active=t;render()};box.appendChild(b)})}
-function render(){
+var seen={},arr=[{k:'Все',l:'Все'},{k:'★',l:'★ Избранное'}];
+all().forEach(function(p){p.tags.forEach(function(t){if(!seen[t]){seen[t]=1;arr.push({k:t,l:t})}})});
+var box=$('tags');box.innerHTML='';
+arr.forEach(function(x){
+var b=el('button','chip'+(x.k===active?' on':''),x.l);
+b.onclick=function(){active=x.k;render(true)};
+box.appendChild(b)})}
+function render(anim){
 renderTags();
-const q=$('q').value.toLowerCase();
-const list=$('list');list.innerHTML='';
-const items=all().filter(p=>(active==='Все'||p.tags.includes(active))&&(p.title+' '+p.text+' '+p.tags.join(' ')).toLowerCase().includes(q));
+var q=$('q').value.toLowerCase();
+var fav=load(K_F,[]);
+var list=$('list');list.innerHTML='';
+var items=all().filter(function(p){
+var okTag=active==='Все'||(active==='★'?fav.indexOf(p.key)>-1:p.tags.indexOf(active)>-1);
+return okTag&&(p.title+' '+p.text+' '+p.tags.join(' ')).toLowerCase().indexOf(q)>-1});
 if(!items.length){list.innerHTML='<p class="empty">Ничего не найдено</p>';return}
-items.forEach(p=>{
-const c=document.createElement('div');c.className='card';
-const h=document.createElement('h3');h.textContent=p.title;
-const tg=document.createElement('div');tg.className='tg';tg.textContent=p.tags.map(t=>'#'+t).join(' ');
-const pre=document.createElement('pre');pre.textContent=p.text;
-const row=document.createElement('div');row.className='row';
-const cb=document.createElement('button');cb.className='btn';cb.textContent='Копировать';cb.onclick=()=>copy(p.text);
-row.appendChild(cb);
-if(p.mine){const d=document.createElement('button');d.className='btn red';d.textContent='Удалить';d.onclick=()=>{saveCustom(custom().filter(x=>x.id!==p.id));render()};row.appendChild(d)}
-c.append(h,tg,pre,row);list.appendChild(c)})}
-$('q').oninput=render;
-$('add').onclick=()=>{$('form').hidden=!$('form').hidden};
-$('form').onsubmit=e=>{
+items.forEach(function(p,i){
+var s=getStat(p.key);
+var isFav=fav.indexOf(p.key)>-1;
+var c=el('div','card');
+if(anim){c.style.animationDelay=Math.min(i,8)*0.05+'s'}else{c.style.animation='none'}
+var h=el('h3','',p.title);
+var tg=el('div','tg',p.tags.map(function(t){return '#'+t}).join(' '));
+var pre=el('pre','',p.text);
+var r1=el('div','row');
+var cb=el('button','btn','Копировать');
+cb.onclick=function(){var x=getStat(p.key);x.c=(x.c||0)+1;setStat(p.key,x);copyText(p.text,'Скопировано ✅');render(false)};
+var fb=el('button','ico'+(isFav?' on':''),isFav?'♥':'♡');
+fb.onclick=function(){var f=load(K_F,[]);var j=f.indexOf(p.key);if(j>-1){f.splice(j,1)}else{f.push(p.key)}save(K_F,f);render(false)};
+var sb=el('button','ico','📤');
+sb.onclick=function(){share(p)};
+r1.append(cb,fb,sb);
+var r2=el('div','row');
+var up=el('button','ico sm'+(s.v===1?' on':''),'👍');
+up.onclick=function(){var x=getStat(p.key);x.v=x.v===1?0:1;setStat(p.key,x);render(false)};
+var dn=el('button','ico sm'+(s.v===-1?' on':''),'👎');
+dn.onclick=function(){var x=getStat(p.key);x.v=x.v===-1?0:-1;setStat(p.key,x);render(false)};
+r2.append(up,dn);
+if(p.mine){
+var del=el('button','btn red sm','Удалить');
+del.onclick=function(){if(confirm('Удалить этот промпт?')){save(K_C,load(K_C,[]).filter(function(x){return x.id!==p.id}));render(false)}};
+r2.append(del)}
+r2.append(el('span','stat','Скопировано: '+(s.c||0)));
+c.append(h,tg,pre,r1,r2);
+list.appendChild(c)})}
+$('q').oninput=function(){render(false)};
+$('add').onclick=function(){$('form').hidden=!$('form').hidden};
+$('form').onsubmit=function(e){
 e.preventDefault();
-const tags=$('fg').value.split(',').map(s=>s.trim()).filter(Boolean);
-const a=custom();a.push({id:Date.now(),title:$('ft').value,tags:tags.length?tags:['Мои'],text:$('fx').value});
-saveCustom(a);e.target.reset();e.target.hidden=true;render();toast('Сохранено ✅')};
-render();
+var tags=$('fg').value.split(',').map(function(s){return s.trim()}).filter(Boolean);
+var a=load(K_C,[]);
+a.push({id:Date.now(),title:$('ft').value,tags:tags.length?tags:['Мои'],text:$('fx').value});
+save(K_C,a);
+e.target.reset();e.target.hidden=true;render(true);toast('Сохранено ✅')};
+$('exp').onclick=function(){
+var data={custom:load(K_C,[]),fav:load(K_F,[]),stats:load(K_S,{})};
+var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+var a=document.createElement('a');
+a.href=URL.createObjectURL(b);a.download='prompt-vibe-backup.json';
+document.body.appendChild(a);a.click();a.remove();
+toast('Файл сохранён ✅')};
+$('imp').onclick=function(){$('file').click()};
+$('file').onchange=function(e){
+var f=e.target.files[0];if(!f)return;
+var r=new FileReader();
+r.onload=function(){
+try{
+var d=JSON.parse(r.result);
+var c=load(K_C,[]);var ids={};
+c.forEach(function(x){ids[x.id]=1});
+(d.custom||[]).forEach(function(x){
+if(x&&x.title&&x.text&&!ids[x.id]){c.push({id:x.id||Date.now(),title:x.title,tags:x.tags||['Мои'],text:x.text})}});
+save(K_C,c);
+var fav=load(K_F,[]);
+(d.fav||[]).forEach(function(k){if(fav.indexOf(k)<0)fav.push(k)});
+save(K_F,fav);
+var st=load(K_S,{});var ds=d.stats||{};
+Object.keys(ds).forEach(function(k){
+var a=st[k]||{};var b=ds[k]||{};
+st[k]={c:Math.max(a.c||0,b.c||0),v:b.v!=null?b.v:(a.v||0)}});
+save(K_S,st);
+render(true);toast('Импорт готов ✅')
+}catch(err){toast('Не получилось прочитать файл')}};
+r.readAsText(f);e.target.value=''};
+if(location.hash.length>1){try{$('q').value=decodeURIComponent(location.hash.slice(1))}catch(e){}}
+render(true);
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
 </body>
