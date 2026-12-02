@@ -3,22 +3,92 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ivan Games</title>
+<title>Prompt Vibe</title>
 <style>
-body{margin:0;font-family:sans-serif;background:#0d1117;color:#eee;text-align:center}
-header{padding:60px 16px}
-h1{font-size:40px;margin:0;color:#58a6ff}
-.card{background:#161b22;margin:16px auto;padding:20px;border-radius:16px;max-width:500px;width:85%}
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;background:#0d1117;color:#eee}
+header{padding:40px 16px 16px;text-align:center}
+h1{margin:0;font-size:36px;color:#58a6ff}
+header p{color:#9aa4b2;margin:8px 0 0}
+main{max-width:640px;margin:0 auto;padding:0 14px 60px}
+input,textarea{width:100%;background:#161b22;border:1px solid #30363d;color:#eee;padding:12px;border-radius:12px;font-size:16px;margin-bottom:10px;font-family:inherit}
+#tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+button{cursor:pointer;font-family:inherit}
+.chip{background:#161b22;color:#c9d1d9;border:1px solid #30363d;padding:7px 14px;border-radius:20px;font-size:14px}
+.chip.on{background:#58a6ff;color:#0d1117;border-color:#58a6ff}
+.card{background:#161b22;border:1px solid #30363d;border-radius:16px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:18px}
+.tg{color:#58a6ff;font-size:13px;margin-bottom:10px}
+pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:14px;color:#c9d1d9;background:#0d1117;padding:12px;border-radius:10px;margin:0 0 12px}
+.row{display:flex;gap:8px}
+.btn{background:#238636;color:#fff;border:0;padding:11px 18px;border-radius:10px;font-size:15px}
+.btn.red{background:#da3633}
+.btn.gray{background:#30363d}
+.empty{text-align:center;color:#9aa4b2}
+#add{width:100%;margin-top:6px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#238636;color:#fff;padding:10px 20px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none}
+#toast.show{opacity:1}
 </style>
 </head>
 <body>
 <header>
-<h1>Ivan Games</h1>
-<p>Игры и приложения для Android</p>
+<h1>Prompt Vibe</h1>
+<p>Библиотека промптов для вайб-кодеров</p>
 </header>
-<div class="card">
-<h2>Мои проекты</h2>
-<p>Скоро здесь появятся игры!</p>
-</div>
+<main>
+<input id="q" placeholder="Поиск промпта...">
+<div id="tags"></div>
+<div id="list"></div>
+<button id="add" class="btn gray">+ Свой промпт</button>
+<form id="form" hidden>
+<input id="ft" placeholder="Название" required>
+<input id="fg" placeholder="Теги через запятую">
+<textarea id="fx" rows="6" placeholder="Текст промпта" required></textarea>
+<button class="btn" type="submit">Сохранить</button>
+</form>
+</main>
+<div id="toast"></div>
+<script src="prompts.js"></script>
+<script>
+const KEY='pv_custom';
+let active='Все';
+const $=id=>document.getElementById(id);
+function custom(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function saveCustom(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+function all(){return PROMPTS.concat(custom().map(p=>Object.assign({mine:true},p)))}
+function toast(m){const t=$('toast');t.textContent=m;t.className='show';setTimeout(()=>{t.className=''},1500)}
+async function copy(text){
+try{await navigator.clipboard.writeText(text)}
+catch(e){const a=document.createElement('textarea');a.value=text;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+toast('Скопировано ✅')}
+function renderTags(){
+const s=new Set(['Все']);all().forEach(p=>p.tags.forEach(t=>s.add(t)));
+const box=$('tags');box.innerHTML='';
+s.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.className='chip'+(t===active?' on':'');b.onclick=()=>{active=t;render()};box.appendChild(b)})}
+function render(){
+renderTags();
+const q=$('q').value.toLowerCase();
+const list=$('list');list.innerHTML='';
+const items=all().filter(p=>(active==='Все'||p.tags.includes(active))&&(p.title+' '+p.text+' '+p.tags.join(' ')).toLowerCase().includes(q));
+if(!items.length){list.innerHTML='<p class="empty">Ничего не найдено</p>';return}
+items.forEach(p=>{
+const c=document.createElement('div');c.className='card';
+const h=document.createElement('h3');h.textContent=p.title;
+const tg=document.createElement('div');tg.className='tg';tg.textContent=p.tags.map(t=>'#'+t).join(' ');
+const pre=document.createElement('pre');pre.textContent=p.text;
+const row=document.createElement('div');row.className='row';
+const cb=document.createElement('button');cb.className='btn';cb.textContent='Копировать';cb.onclick=()=>copy(p.text);
+row.appendChild(cb);
+if(p.mine){const d=document.createElement('button');d.className='btn red';d.textContent='Удалить';d.onclick=()=>{saveCustom(custom().filter(x=>x.id!==p.id));render()};row.appendChild(d)}
+c.append(h,tg,pre,row);list.appendChild(c)})}
+$('q').oninput=render;
+$('add').onclick=()=>{$('form').hidden=!$('form').hidden};
+$('form').onsubmit=e=>{
+e.preventDefault();
+const tags=$('fg').value.split(',').map(s=>s.trim()).filter(Boolean);
+const a=custom();a.push({id:Date.now(),title:$('ft').value,tags:tags.length?tags:['Мои'],text:$('fx').value});
+saveCustom(a);e.target.reset();e.target.hidden=true;render();toast('Сохранено ✅')};
+render();
+</script>
 </body>
 </html>
