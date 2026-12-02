@@ -11,7 +11,12 @@
 body{margin:0;font-family:sans-serif;background:#0d1117;color:#eee}
 main{max-width:640px;margin:0 auto;padding:20px 14px 60px}
 a{color:#58a6ff}
-h1{color:#58a6ff;text-align:center;margin:10px 0 18px}
+.top{display:flex;align-items:center;gap:12px;margin:6px 0 20px}
+.back{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;background:#161b22;border:1px solid #30363d;border-radius:50%;transition:.2s}
+.back svg{width:22px;height:22px;stroke:#58a6ff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;transition:.2s}
+.back:active{background:#58a6ff;transform:scale(.92)}
+.back:active svg{stroke:#0d1117}
+h1{flex:1;margin:0;font-size:clamp(20px,6.2vw,30px);white-space:nowrap;color:#58a6ff;text-align:center}
 label{display:block;margin:12px 0 6px;color:#9aa4b2;font-size:14px}
 input,select,textarea{width:100%;background:#161b22;border:1px solid #30363d;color:#eee;padding:12px;border-radius:12px;font-size:16px;font-family:inherit}
 .chk{display:flex;align-items:center;gap:10px;margin:8px 0;color:#c9d1d9;font-size:15px}
@@ -26,8 +31,10 @@ button.gray{background:#30363d}
 </head>
 <body>
 <main>
-<a href="index.html">← К библиотеке</a>
-<h1>⚡ Генератор промптов</h1>
+<div class="top">
+<a class="back" href="index.html" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+<h1>Генератор промптов</h1>
+</div>
 
 <label>Стек</label>
 <select id="stack">
